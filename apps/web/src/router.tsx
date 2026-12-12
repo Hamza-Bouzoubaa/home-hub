@@ -3,6 +3,9 @@ import { AccountsPage } from "./features/budget/accounts/accounts-page";
 import { RegisterPage } from "./features/budget/accounts/register-page";
 import { BudgetLayout } from "./features/budget/budget-layout";
 import { PlanPage } from "./features/budget/plan/plan-page";
+import { CalendarLayout } from "./features/calendar/calendar-layout";
+import { MonthPage } from "./features/calendar/month-page";
+import { WeekPage } from "./features/calendar/week-page";
 import { HomePage } from "./features/home/home-page";
 import { SettingsPage } from "./features/settings/settings-page";
 import { AppShell } from "./features/shell/app-shell";
@@ -55,6 +58,44 @@ const registerRoute = createRoute({
   component: RegisterPage,
 });
 
+const calendarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/calendar",
+  component: CalendarLayout,
+});
+
+const calendarIndexRoute = createRoute({
+  getParentRoute: () => calendarRoute,
+  path: "/",
+  beforeLoad: () => {
+    throw redirect({ to: "/calendar/$month", params: { month: currentMonth() } });
+  },
+});
+
+const calendarMonthRoute = createRoute({
+  getParentRoute: () => calendarRoute,
+  path: "$month",
+  // Anything that isn't a real "YYYY-MM" month goes to this month instead.
+  beforeLoad: ({ params }) => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.month)) {
+      throw redirect({ to: "/calendar/$month", params: { month: currentMonth() } });
+    }
+  },
+  component: MonthPage,
+});
+
+const calendarWeekRoute = createRoute({
+  getParentRoute: () => calendarRoute,
+  path: "week/$date",
+  // Anything that isn't a real day goes to this month's view instead.
+  beforeLoad: ({ params }) => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(params.date)) {
+      throw redirect({ to: "/calendar/$month", params: { month: currentMonth() } });
+    }
+  },
+  component: WeekPage,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/settings",
@@ -64,6 +105,7 @@ const settingsRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   homeRoute,
   budgetRoute.addChildren([budgetIndexRoute, planRoute, accountsRoute, registerRoute]),
+  calendarRoute.addChildren([calendarIndexRoute, calendarMonthRoute, calendarWeekRoute]),
   settingsRoute,
 ]);
 

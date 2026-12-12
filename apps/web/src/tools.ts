@@ -1,6 +1,7 @@
 import type { LinkProps } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { BudgetHomeWidget } from "./features/budget/budget-home-widget";
+import { CalendarHomeWidget } from "./features/calendar/calendar-home-widget";
 import type { Color } from "./lib/accent";
 
 export type Tool = {
@@ -25,5 +26,15 @@ export const budgetTool: Tool = {
   HomeWidget: BudgetHomeWidget,
 };
 
+export const calendarTool: Tool = {
+  id: "calendar",
+  name: "Calendar",
+  description: "Work hours, gym and other repeating plans",
+  emoji: "📅",
+  accent: "sky",
+  to: "/calendar",
+  HomeWidget: CalendarHomeWidget,
+};
+
 // Every hub tool registers itself here; the navigation and Home render from this list.
-export const tools: Tool[] = [budgetTool];
+export const tools: Tool[] = [budgetTool, calendarTool];
