@@ -1,0 +1,77 @@
+import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
+import { AccountsPage } from "./features/budget/accounts/accounts-page";
+import { RegisterPage } from "./features/budget/accounts/register-page";
+import { BudgetLayout } from "./features/budget/budget-layout";
+import { PlanPage } from "./features/budget/plan/plan-page";
+import { HomePage } from "./features/home/home-page";
+import { SettingsPage } from "./features/settings/settings-page";
+import { AppShell } from "./features/shell/app-shell";
+import { currentMonth } from "./lib/dates";
+
+// Every page is registered here. Children render inside their parent's <Outlet />.
+const rootRoute = createRootRoute({ component: AppShell });
+
+const homeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  component: HomePage,
+});
+
+const budgetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/budget",
+  component: BudgetLayout,
+});
+
+const budgetIndexRoute = createRoute({
+  getParentRoute: () => budgetRoute,
+  path: "/",
+  beforeLoad: () => {
+    throw redirect({ to: "/budget/$month", params: { month: currentMonth() } });
+  },
+});
+
+const planRoute = createRoute({
+  getParentRoute: () => budgetRoute,
+  path: "$month",
+  // Anything that isn't a real "YYYY-MM" month goes to this month instead.
+  beforeLoad: ({ params }) => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.month)) {
+      throw redirect({ to: "/budget/$month", params: { month: currentMonth() } });
+    }
+  },
+  component: PlanPage,
+});
+
+const accountsRoute = createRoute({
+  getParentRoute: () => budgetRoute,
+  path: "accounts",
+  component: AccountsPage,
+});
+
+const registerRoute = createRoute({
+  getParentRoute: () => budgetRoute,
+  path: "accounts/$accountId",
+  component: RegisterPage,
+});
+
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/settings",
+  component: SettingsPage,
+});
+
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  budgetRoute.addChildren([budgetIndexRoute, planRoute, accountsRoute, registerRoute]),
+  settingsRoute,
+]);
+
+export const router = createRouter({ routeTree });
+
+// Makes <Link to="..."> and navigate() type-check against the routes above.
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}

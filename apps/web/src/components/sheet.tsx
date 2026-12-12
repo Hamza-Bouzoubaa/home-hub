@@ -1,0 +1,50 @@
+import { type ReactNode, useEffect, useRef } from "react";
+
+type SheetProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+};
+
+/**
+ * A bottom sheet on phones and a centred dialog from 768px up. Built on <dialog>, so focus
+ * trapping and Escape come from the browser. Content mounts only while open, so forms start fresh.
+ */
+export function Sheet({ open, onClose, title, children }: SheetProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (open && !dialog?.open) dialog?.showModal();
+    if (!open && dialog?.open) dialog.close();
+  }, [open]);
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard equivalent is Escape, built into <dialog>.
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      // A click on the dialog element itself (not its content) is a click on the backdrop.
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-full rounded-t-3xl bg-white text-stone-900 backdrop:bg-stone-950/40 md:m-auto md:max-w-lg md:rounded-3xl dark:bg-stone-900 dark:text-stone-100"
+    >
+      {open && (
+        <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-semibold">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex size-11 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
+            >
+              ✕
+            </button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}

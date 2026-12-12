@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Home Hub · Plan</title>
+    <link rel="stylesheet" href="doc.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Home Hub</h1>
+        <p class="lead">
+          A self-hosted home server starter: one shell, many household tools. Budgeting first; later
+          meal planner, calendar, task manager, local AI.
+        </p>
+      </header>
+
+      <h2>Design pages</h2>
+      <div class="grid">
+        <a class="card" href="design/ledger.html">
+          <h3>Ledger <span class="badge done">approved</span></h3>
+          <p class="muted">Accounts, transactions, categories, monthly budget. Milestone 2.</p>
+        </a>
+        <a class="card" href="design/hub.html">
+          <h3>Hub redesign <span class="badge">in review</span></h3>
+          <p class="muted">Shell, home page, phone navigation, personalization.</p>
+        </a>
+        <a class="card" href="design/budget-ui.html">
+          <h3>Budget screens <span class="badge">in review</span></h3>
+          <p class="muted">Month plan, move money, add transaction, accounts, register.</p>
+        </a>
+      </div>
+
+      <h2>Milestones</h2>
+      <div class="card">
+        <table>
+          <tr><th>#</th><th>Milestone</th><th>Scope</th><th>Status</th></tr>
+          <tr><td>1</td><td>Foundation</td><td>Workspace, app shell, Postgres in Docker, health check + status dot</td><td><span class="badge done">done</span></td></tr>
+          <tr><td>2</td><td>Ledger</td><td>Accounts, categories, manual transactions, transfers</td><td><span class="badge">building</span></td></tr>
+          <tr><td>3</td><td>Envelope budget</td><td>Monthly assignments, Ready to Assign, rollover, overspending</td><td></td></tr>
+          <tr><td>4</td><td>CSV import</td><td>Bank CSV export, column mapping, duplicate detection</td><td></td></tr>
+          <tr><td>5</td><td>Insights</td><td>Spending trends, income-flow Sankey, net worth over time</td><td></td></tr>
+          <tr><td>6</td><td>Recurring + targets</td><td>Recurring transactions, savings goals and yearly targets</td><td></td></tr>
+          <tr><td>7</td><td>Household users</td><td>Logins for both of us, who entered what</td><td></td></tr>
+          <tr><td>8</td><td>Plaid sync</td><td>Sandbox first, then the free Trial plan with real bank logins</td><td></td></tr>
+          <tr><td>9</td><td>Self-hosting</td><td>Pick hardware; clone, <code>.env</code>, <code>docker compose up</code>, restore a DB dump</td><td></td></tr>
+        </table>
+      </div>
+
+      <h2>Who does what</h2>
+      <div class="card">
+        <table>
+          <tr><th>You: design + review</th><th>Claude: build</th></tr>
+          <tr><td>Database: tables, relations, constraints</td><td>Drizzle schema, migrations, config</td></tr>
+          <tr><td>Budget rules: rollover, overspending, transfers, splits</td><td>Implementation + tests that pin your rules</td></tr>
+          <tr><td>API: routes, request/response shapes, errors</td><td>Routes, validation, data hooks</td></tr>
+          <tr><td>Screens: what each page shows and does</td><td>Components, styling, charts</td></tr>
+          <tr><td>Hosting choices: hardware, network</td><td>Dockerfile, compose, deploy scripts</td></tr>
+          <tr><td>Anything you want to build yourself</td><td>Code review and explanations on request</td></tr>
+        </table>
+        <p class="muted" style="margin-top: 12px">
+          Loop: you think out loud → Claude drafts a design page here → you review → Claude implements → you review the result.
+        </p>
+      </div>
+
+      <h2>Code principles</h2>
+      <div class="card">
+        <ul>
+          <li>Clean, readable, no bloat: small files, plain names, no speculative abstractions or unused code.</li>
+          <li>Anything rendered more than once, or with a clear name of its own, is a component. One component per file.</li>
+          <li>Comments explain <em>why</em>, never restate the code.</li>
+          <li>Tests pin behavior we care about (budget math, API contracts), not wiring.</li>
+          <li>Docs are HTML pages in <code>docs/</code>, not Markdown.</li>
+          <li>
+            No personal information in the repo: it's an open-source starter. Use placeholder people
+            (Alex, Sam), fictional households and generic banks in code, tests, seeds and docs. Real
+            data lives only in the database, uploads and <code>.env</code>, all gitignored.
+          </li>
+        </ul>
+        <table>
+          <tr><th>Web folder</th><th>Holds</th></tr>
+          <tr><td><code>src/router.tsx</code></td><td>Every route, defined in code</td></tr>
+          <tr><td><code>src/components/</code></td><td>Generic UI that knows no feature (<code>PageHeader</code>, <code>StatusDot</code>)</td></tr>
+          <tr><td><code>src/features/&lt;name&gt;/</code></td><td>A feature's pages, its own components, its data hooks (<code>use-*.ts</code>)</td></tr>
+        </table>
+      </div>
+
+      <h2>Stack decisions</h2>
+      <div class="card">
+        <table>
+          <tr><th>Topic</th><th>Decision</th></tr>
+          <tr><td>Web</td><td>Vite, React, TypeScript, TanStack Router (code-based routes), TanStack Query, Tailwind</td></tr>
+          <tr><td>API</td><td>Hono on Node, TypeScript</td></tr>
+          <tr><td>Database</td><td>Postgres 18 in Docker, one Postgres schema per tool (<code>core</code>, <code>budget</code>, …)</td></tr>
+          <tr><td>ORM</td><td>Drizzle: typed queries, readable SQL migrations</td></tr>
+          <tr><td>Containers</td><td>Docker Compose. Dev: services in Compose, apps run natively for hot reload. Prod: one app image added by an override file</td></tr>
+          <tr><td>Charts</td><td>Apache ECharts (Sankey for income flow)</td></tr>
+          <tr><td>Repo</td><td>pnpm workspaces (<code>apps/web</code>, <code>apps/api</code>), Biome, Vitest</td></tr>
+          <tr><td>Money</td><td>Integer cents in a <code>bigint</code>, CAD only</td></tr>
+          <tr><td>Budgeting</td><td>Zero-based envelopes, calendar months, one shared pool for the household</td></tr>
+          <tr><td>Banks</td><td>CSV import first, Plaid later</td></tr>
+          <tr><td>Hosting</td><td>Any machine with Docker; home-server hardware decided at milestone 9</td></tr>
+        </table>
+      </div>
+
+      <h2>Open questions</h2>
+      <div class="callout warn">
+        <ul>
+          <li>Hardware for the always-on server. A Raspberry Pi 3B+ is tight; local AI needs much more. Decide at milestone 9.</li>
+          <li>Which banks return investment holdings (TFSA, FHSA) through Plaid? Check with a real Trial connection at milestone 8.</li>
+        </ul>
+      </div>
+    </main>
+  </body>
+</html>

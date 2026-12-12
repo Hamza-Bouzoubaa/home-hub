@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Home Hub · Ledger design</title>
+    <link rel="stylesheet" href="../doc.css" />
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+      const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+      mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "neutral" });
+    </script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="muted"><a href="../index.html">← Plan</a></p>
+        <h1>Ledger design <span class="badge done">approved</span></h1>
+        <p class="lead">
+          Milestone 2: accounts, transactions, categories and the monthly budget. Everything lives
+          in the <code>budget</code> Postgres schema, except <code>members</code> in <code>core</code>.
+        </p>
+      </header>
+
+      <div class="callout">
+        <h3>Review decisions</h3>
+        <ol>
+          <li>Closed accounts are hidden, with a "show closed" filter.</li>
+          <li>
+            Ready to Assign subtracts money assigned to <em>future</em> months too: it's already promised,
+            so it can't be assigned twice.
+          </li>
+          <li>Same-day transactions are ordered by when they were entered.</li>
+        </ol>
+      </div>
+
+      <h2>What changed from your ideas</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>No balance table</h3>
+          <p>
+            A balance is always the sum of the account's transactions. When a value changes without
+            one (TFSA market moves, the car losing value, the yearly workplace RRSP update), you enter
+            the new value and the app records an <em>adjustment</em> for the difference.
+          </p>
+          <p class="muted">
+            One rule for every account, net worth history for free, and contributions vs. growth
+            stay separate. A snapshot table would be a second source of truth that drifts.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Holdings later</h3>
+          <p>We design that table once we've seen what a bank export contains.</p>
+        </div>
+        <div class="card">
+          <h3>Owner points to a person</h3>
+          <p>
+            A <code>members</code> table instead of a Me/Sam value: after logins, "Me" means
+            someone different for each of you. Empty owner = Joint.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Yearly costs are targets</h3>
+          <p>
+            The budget stays monthly. A trip gets a <em>yearly</em> target ($6,000 every July). The
+            app suggests a monthly amount and the envelope builds up until July.
+          </p>
+        </div>
+      </div>
+
+      <h2>Overview</h2>
+      <div class="card">
+        <pre class="mermaid">
+erDiagram
+  members ||--o{ accounts : owns
+  accounts ||--o{ transactions : contains
+  transactions ||--o{ transaction_lines : "split into"
+  transactions |o--o| transactions : "transfer pair"
+  payees |o--o{ transactions : "paid to / from"
+  category_groups ||--o{ categories : contains
+  categories |o--o{ transaction_lines : categorizes
+  categories ||--o{ assignments : "money per month"
+  accounts |o--o| categories : "card payment category"
+        </pre>
+        <p class="muted">
+          Amounts are integer cents in a <code>bigint</code> (inflow positive, outflow negative).
+          Dates are <code>date</code>, no time of day. IDs are <code>integer generated always as identity</code>.
+        </p>
+      </div>
+
+      <h2>Tables</h2>
+
+      <div class="card">
+        <h3><code>core.members</code></h3>
+        <p class="muted">The people in the household. Logins attach here in milestone 7.</p>
+        <table>
+          <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+          <tr><td><code>id</code></td><td>int</td><td>primary key</td></tr>
+          <tr><td><code>name</code></td><td>text</td><td>required</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3><code>budget.accounts</code></h3>
+        <table>
+          <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+          <tr><td><code>id</code></td><td>int</td><td>primary key</td></tr>
+          <tr><td><code>name</code></td><td>text</td><td>required ("Chequing", "Mazda 3")</td></tr>
+          <tr><td><code>type</code></td><td><code>account_type</code></td><td>enum, below</td></tr>
+          <tr><td><code>owner_id</code></td><td>int</td><td>→ <code>core.members</code>; empty = Joint</td></tr>
+          <tr><td><code>institution</code></td><td>text</td><td>optional ("Maple Bank", "Workplace plan")</td></tr>
+          <tr><td><code>sort_order</code></td><td>int</td><td>order in the sidebar</td></tr>
+          <tr><td><code>closed_on</code></td><td>date</td><td>empty = open. Closed accounts are hidden (a filter shows them), never deleted</td></tr>
+        </table>
+        <p style="margin-top: 12px">
+          <code>account_type</code>: <code>chequing</code> <code>savings</code> <code>credit_card</code>
+          <code>loan</code> <code>tfsa</code> <code>fhsa</code> <code>rrsp</code>
+          <code>non_registered</code> <code>crypto</code> <code>asset</code>
+        </p>
+        <p class="muted">
+          On-budget comes from the type, it isn't stored: chequing, savings and credit cards are
+          on-budget; everything else is tracking. That rules out an on-budget car.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><code>budget.payees</code></h3>
+        <table>
+          <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+          <tr><td><code>id</code></td><td>int</td><td>primary key</td></tr>
+          <tr><td><code>name</code></td><td>text</td><td>unique ("Loblaws", "Employer Inc.")</td></tr>
+          <tr><td><code>default_category_id</code></td><td>int</td><td>→ categories, optional; prefills new transactions</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3><code>budget.transactions</code></h3>
+        <p class="muted">One bank-statement line: one movement of money in one account.</p>
+        <table>
+          <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+          <tr><td><code>id</code></td><td>int</td><td>primary key</td></tr>
+          <tr><td><code>account_id</code></td><td>int</td><td>→ accounts, required</td></tr>
+          <tr><td><code>date</code></td><td>date</td><td>required</td></tr>
+          <tr><td><code>amount</code></td><td>bigint</td><td>cents, signed, required</td></tr>
+          <tr><td><code>payee_id</code></td><td>int</td><td>→ payees, optional</td></tr>
+          <tr><td><code>memo</code></td><td>text</td><td>optional</td></tr>
+          <tr><td><code>status</code></td><td>enum</td><td><code>uncleared</code> · <code>cleared</code> · <code>reconciled</code></td></tr>
+          <tr><td><code>transfer_id</code></td><td>int</td><td>→ transactions: the other half of a transfer</td></tr>
+          <tr><td><code>kind</code></td><td>enum</td><td><code>normal</code> · <code>opening_balance</code> · <code>adjustment</code></td></tr>
+          <tr><td><code>created_at</code></td><td>timestamptz</td><td>orders same-day transactions</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3><code>budget.transaction_lines</code></h3>
+        <p class="muted">Where the money went, by category. Normal transaction: one line. Split: several.</p>
+        <table>
+          <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+          <tr><td><code>id</code></td><td>int</td><td>primary key</td></tr>
+          <tr><td><code>transaction_id</code></td><td>int</td><td>→ transactions, deleted with it</td></tr>
+          <tr><td><code>category_id</code></td><td>int</td><td>→ categories. <strong>Empty = uncategorized</strong> (needs attention)</td></tr>
+          <tr><td><code>amount</code></td><td>bigint</td><td>required, not zero</td></tr>
+          <tr><td><code>memo</code></td><td>text</td><td>optional, per line ("shampoo" on a Costco split)</td></tr>
+        </table>
+        <p style="margin-top: 12px">
+          <strong>Rule:</strong> on an on-budget account, the lines add up to the transaction's amount.
+          Tracking accounts and transfers between two on-budget accounts have no lines: they don't touch the budget.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><code>budget.category_groups</code> and <code>budget.categories</code></h3>
+        <table>
+          <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+          <tr><td colspan="3" class="muted">category_groups</td></tr>
+          <tr><td><code>id</code>, <code>name</code></td><td>int, text</td><td></td></tr>
+          <tr><td><code>sort_order</code>, <code>hidden</code></td><td>int, bool</td><td></td></tr>
+          <tr><td colspan="3" class="muted">categories</td></tr>
+          <tr><td><code>id</code>, <code>name</code></td><td>int, text</td><td></td></tr>
+          <tr><td><code>group_id</code></td><td>int</td><td>→ category_groups</td></tr>
+          <tr><td><code>kind</code></td><td>enum</td><td><code>regular</code> · <code>ready_to_assign</code> · <code>credit_card_payment</code></td></tr>
+          <tr><td><code>card_account_id</code></td><td>int</td><td>→ accounts, unique. Only for card payment categories</td></tr>
+          <tr><td><code>sort_order</code>, <code>hidden</code></td><td>int, bool</td><td>hidden keeps history; a used category is never deleted</td></tr>
+          <tr><td><code>target_type</code></td><td>enum</td><td>optional: <code>monthly</code> · <code>yearly</code> · <code>by_date</code></td></tr>
+          <tr><td><code>target_amount</code></td><td>bigint</td><td>optional</td></tr>
+          <tr><td><code>target_date</code></td><td>date</td><td>yearly: next due date (repeats). by_date: the goal date</td></tr>
+        </table>
+        <p style="margin-top: 12px">
+          Special categories are ordinary rows with a <code>kind</code>: exactly one <em>Ready to Assign</em>
+          (income goes here), and one <em>payment category per credit card</em>, created with the card.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3><code>budget.assignments</code></h3>
+        <p class="muted">Money given to a category for a month. The only stored budget number; the rest is computed.</p>
+        <table>
+          <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+          <tr><td><code>category_id</code></td><td>int</td><td>→ categories</td></tr>
+          <tr><td><code>month</code></td><td>date</td><td>first day of the month (enforced)</td></tr>
+          <tr><td><code>amount</code></td><td>bigint</td><td>cents; negative when moving money out</td></tr>
+        </table>
+        <p class="muted" style="margin-top: 12px">Primary key: (<code>category_id</code>, <code>month</code>).</p>
+      </div>
+
+      <h2>How it works</h2>
+
+      <div class="card">
+        <h3>Balances</h3>
+        <ul>
+          <li>Every account's balance = the sum of its transactions.</li>
+          <li><strong>Opening balance:</strong> a transaction of kind <code>opening_balance</code>. On an on-budget account, its line goes to Ready to Assign.</li>
+          <li><strong>Value changes</strong> (market, depreciation, yearly RRSP): you type the new value; the app adds an <code>adjustment</code> for the difference.</li>
+          <li>"How much did the TFSA earn?" = the sum of its adjustments.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Transfers: two linked transactions</h3>
+        <p>Chequing → TFSA, $500:</p>
+        <table>
+          <tr><th>Account</th><th>Amount</th><th>Lines</th></tr>
+          <tr><td>Chequing</td><td>−$500</td><td>one line: "House (FHSA)" −$500</td></tr>
+          <tr><td>TFSA</td><td>+$500</td><td>none (tracking account)</td></tr>
+        </table>
+        <ul style="margin-top: 12px">
+          <li>Two rows, so each account sums its own balance and each side is cleared in its own bank.</li>
+          <li><strong>On-budget → tracking</strong> leaves the budget, so it needs a category (usually a savings goal).</li>
+          <li><strong>On-budget → on-budget</strong> (paying the credit card) has no category: the money stays in the budget.</li>
+          <li><strong>Loan payment:</strong> principal as a transfer to the loan account, interest as a separate expense.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Monthly numbers (computed, never stored)</h3>
+        <table>
+          <tr><th>Number</th><th>Formula</th></tr>
+          <tr><td>Activity</td><td>sum of the category's lines dated in the month</td></tr>
+          <tr><td>Available</td><td>all assignments up to this month + all activity up to the end of this month. Leftovers roll over; overspending carries forward as negative until you cover it</td></tr>
+          <tr><td>Ready to Assign</td><td>everything ever put into Ready to Assign − all assignments up to this month</td></tr>
+          <tr><td>Card payment</td><td>a card purchase in "Groceries" lowers Groceries and raises the card's payment category by the same amount, so the bill money is already set aside</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Targets: monthly vs yearly</h3>
+        <table>
+          <tr><th>Target</th><th>Example</th><th>Suggested each month</th></tr>
+          <tr><td><code>monthly</code></td><td>Groceries $800</td><td>$800</td></tr>
+          <tr><td><code>yearly</code></td><td>Big trip $6,000 every July</td><td>still needed ÷ months until July</td></tr>
+          <tr><td><code>by_date</code></td><td>House down payment $40,000 by 2028</td><td>still needed ÷ months until then</td></tr>
+        </table>
+        <p class="muted" style="margin-top: 12px">Stored on the category now; the suggestion UI is milestone 6.</p>
+      </div>
+
+      <div class="card">
+        <h3>Income source and cleared status</h3>
+        <ul>
+          <li><strong>Income source = the payee</strong> (Employer Inc., bank interest, a gift). The Sankey groups Ready to Assign inflows by payee.</li>
+          <li><code>uncleared</code>: entered, not on the statement yet. <code>cleared</code>: seen on the statement. <code>reconciled</code>: balance confirmed against the bank; locked against accidental edits.</li>
+        </ul>
+      </div>
+
+      <h2>Later (designed for, not built now)</h2>
+      <div class="card">
+        <ul>
+          <li><strong>Bank text → payee rules</strong> (milestone 4): "LOBLAWS%" → Loblaws.</li>
+          <li><strong>Holdings</strong>: snapshots per account and date (symbol, units, value) that generate the adjustment.</li>
+          <li><strong>Plaid</strong>: an external ID on accounts and transactions, to match and skip duplicates.</li>
+          <li><strong>Not planned:</strong> tags, "who spent it", multiple currencies, change history.</li>
+        </ul>
+      </div>
+
+      <h2>Starter categories <span class="muted" style="font-size: 14px; font-weight: 400">edit freely</span></h2>
+      <div class="card">
+        <table>
+          <tr><th>Group</th><th>Categories</th></tr>
+          <tr><td>Bills</td><td>Rent, Hydro, Internet, Phones, Tenant insurance, Car insurance</td></tr>
+          <tr><td>Everyday</td><td>Groceries, Dining out, Transit &amp; gas, Household supplies, Personal care, Health &amp; pharmacy</td></tr>
+          <tr><td>Lifestyle</td><td>Entertainment, Subscriptions, Clothing, Gifts, Hobbies</td></tr>
+          <tr><td>True expenses</td><td>Car maintenance, Annual fees, Medical &amp; dental, Christmas</td></tr>
+          <tr><td>Savings goals</td><td>Emergency fund, House (FHSA), Retirement (TFSA / RRSP), Vacation</td></tr>
+          <tr><td>Debt</td><td>Loan interest</td></tr>
+          <tr><td>Credit cards</td><td>One payment category per card (automatic)</td></tr>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>
