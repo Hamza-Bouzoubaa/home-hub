@@ -5,7 +5,7 @@ import { db } from "../db/client";
 export async function resetDb() {
   const { rows } = await db.execute<{ tables: string }>(sql`
     select string_agg(format('%I.%I', schemaname, tablename), ', ') as tables
-    from pg_tables where schemaname in ('core', 'budget')
+    from pg_tables where schemaname in ('core', 'budget', 'calendar')
   `);
   await db.execute(sql.raw(`truncate ${rows[0]?.tables} restart identity cascade`));
 }
