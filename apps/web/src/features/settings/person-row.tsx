@@ -1,6 +1,6 @@
 import { Avatar } from "../../components/avatar";
 import { SwatchPicker } from "../../components/swatch-picker";
-import { colors } from "../../lib/accent";
+import { personColors } from "../../lib/accent";
 import { errorMessage } from "../../lib/error-message";
 import { type Member, useUpdateMember } from "../household/use-members";
 import { NameInput } from "./name-input";
@@ -24,7 +24,7 @@ export function PersonRow({ member, isMe }: PersonRowProps) {
         {isMe && <span className="text-sm text-stone-500">You</span>}
       </div>
       <SwatchPicker
-        colors={colors}
+        colors={personColors}
         value={member.color}
         onChange={(color) => update.mutate({ id: member.id, color })}
         label={`${member.name}'s colour`}

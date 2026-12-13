@@ -1,12 +1,12 @@
 import { type FormEvent, useState } from "react";
 import { AmountKeypad } from "../../../components/amount-keypad";
 import { Button } from "../../../components/button";
+import { FieldRow } from "../../../components/field-row";
 import { SegmentedControl } from "../../../components/segmented-control";
 import { TextInput } from "../../../components/text-input";
 import { errorMessage } from "../../../lib/error-message";
 import { formatCents } from "../../../lib/money";
 import type { RegisterTransaction } from "../accounts/use-register";
-import { FieldRow } from "../shared/field-row";
 import { useAccounts } from "../shared/use-accounts";
 import { useCategories } from "../shared/use-categories";
 import { rememberAccount } from "./last-account";

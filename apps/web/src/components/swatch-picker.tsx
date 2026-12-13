@@ -2,17 +2,23 @@ import type { Color } from "../lib/accent";
 
 const sizes = { sm: "size-7 *:size-4.5", md: "size-10 *:size-7" };
 
-type SwatchPickerProps = {
-  colors: Color[];
+type SwatchPickerProps<Choice extends Color> = {
+  colors: Choice[];
   value: Color;
-  onChange: (color: Color) => void;
+  onChange: (color: Choice) => void;
   /** Names the group for screen readers, e.g. "Alex's colour". */
   label: string;
   size?: keyof typeof sizes;
 };
 
 /** A row of colour dots; the chosen one gets a ring. */
-export function SwatchPicker({ colors, value, onChange, label, size = "md" }: SwatchPickerProps) {
+export function SwatchPicker<Choice extends Color>({
+  colors,
+  value,
+  onChange,
+  label,
+  size = "md",
+}: SwatchPickerProps<Choice>) {
   return (
     <fieldset className="flex min-w-0 flex-wrap gap-1">
       <legend className="sr-only">{label}</legend>

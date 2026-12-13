@@ -3,6 +3,7 @@ import { AccountsPage } from "./features/budget/accounts/accounts-page";
 import { RegisterPage } from "./features/budget/accounts/register-page";
 import { BudgetLayout } from "./features/budget/budget-layout";
 import { PlanPage } from "./features/budget/plan/plan-page";
+import { isRealDay } from "./features/calendar/calendar-dates";
 import { CalendarLayout } from "./features/calendar/calendar-layout";
 import { MonthPage } from "./features/calendar/month-page";
 import { WeekPage } from "./features/calendar/week-page";
@@ -87,9 +88,9 @@ const calendarMonthRoute = createRoute({
 const calendarWeekRoute = createRoute({
   getParentRoute: () => calendarRoute,
   path: "week/$date",
-  // Anything that isn't a real day goes to this month's view instead.
+  // Anything that isn't a real day (2026-02-31 included) goes to this month's view instead.
   beforeLoad: ({ params }) => {
-    if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(params.date)) {
+    if (!isRealDay(params.date)) {
       throw redirect({ to: "/calendar/$month", params: { month: currentMonth() } });
     }
   },

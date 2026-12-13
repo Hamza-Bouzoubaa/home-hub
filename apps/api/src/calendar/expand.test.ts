@@ -8,102 +8,112 @@ function rule(overrides: Partial<EventRule>): EventRule {
     memo: null,
     ownerId: null,
     recurrence: "weekly",
-    date: null,
+    startsOn: "2026-01-01",
+    until: null,
     weekdays: [1],
-    dayOfMonth: null,
+    allDay: false,
     startTime: "09:00:00",
     endTime: "17:00:00",
+    createdAt: new Date(),
     ...overrides,
   };
 }
 
-describe("weekly rules", () => {
-  it("hits only the listed weekdays", () => {
-    // 2026-12-07 is a Monday; 2026-12-13 the Sunday after it.
-    const work = rule({ recurrence: "weekly", weekdays: [1, 2, 3, 4, 5] });
-    const dates = occurrencesFor([work], "2026-12-07", "2026-12-13").map((o) => o.date);
-    expect(dates).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]);
-  });
+const days = (rules: EventRule[], from: string, to: string) =>
+  occurrencesFor(rules, from, to).map((occurrence) => occurrence.date);
 
-  it("counts Sunday as weekday 7", () => {
-    const sunday = rule({ recurrence: "weekly", weekdays: [7] });
-    const dates = occurrencesFor([sunday], "2026-12-13", "2026-12-13").map((o) => o.date);
-    expect(dates).toEqual(["2026-12-13"]);
-  });
-
-  it("crosses a month boundary", () => {
-    // Sun 2026-11-29 through Sat 2026-12-05.
-    const work = rule({ recurrence: "weekly", weekdays: [1, 2, 3, 4, 5] });
-    const dates = occurrencesFor([work], "2026-11-29", "2026-12-05").map((o) => o.date);
-    expect(dates).toEqual(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]);
+describe("weekly", () => {
+  it("hits only the listed weekdays, Sunday as 7, across a month boundary", () => {
+    const gym = rule({ weekdays: [1, 3, 7] });
+    expect(days([gym], "2026-11-28", "2026-12-06")).toEqual([
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-02",
+      "2026-12-06",
+    ]);
   });
 });
 
-describe("monthly rules", () => {
-  const rent = rule({ recurrence: "monthly", dayOfMonth: 31 });
-
-  it("clamps day 31 to February's last day", () => {
-    // 2026 is not a leap year; 2028 is.
-    expect(occurrencesFor([rent], "2026-02-01", "2026-02-28").map((o) => o.date)).toEqual([
-      "2026-02-28",
+describe("the starts-on / until window", () => {
+  it("never happens before it starts or after it ends", () => {
+    const work = rule({ weekdays: [1, 2, 3, 4, 5], startsOn: "2026-12-09", until: "2026-12-15" });
+    expect(days([work], "2026-12-01", "2026-12-31")).toEqual([
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-14",
+      "2026-12-15",
     ]);
-    expect(occurrencesFor([rent], "2028-02-01", "2028-02-29").map((o) => o.date)).toEqual([
+  });
+});
+
+describe("monthly", () => {
+  it("repeats on the start's day; shorter months use their last day", () => {
+    const rent = rule({ recurrence: "monthly", weekdays: null, startsOn: "2027-01-31" });
+    expect(days([rent], "2027-01-01", "2027-04-30")).toEqual([
+      "2027-01-31",
+      "2027-02-28",
+      "2027-03-31",
+      "2027-04-30",
+    ]);
+  });
+});
+
+describe("yearly", () => {
+  it("repeats on the same month and day each year", () => {
+    const birthday = rule({ recurrence: "yearly", weekdays: null, startsOn: "2026-03-14" });
+    expect(days([birthday], "2026-01-01", "2028-12-31")).toEqual([
+      "2026-03-14",
+      "2027-03-14",
+      "2028-03-14",
+    ]);
+  });
+
+  it("puts a Feb 29 start on Feb 28 outside leap years", () => {
+    const leap = rule({ recurrence: "yearly", weekdays: null, startsOn: "2024-02-29" });
+    expect(days([leap], "2026-01-01", "2028-12-31")).toEqual([
+      "2026-02-28",
+      "2027-02-28",
       "2028-02-29",
     ]);
   });
+});
 
-  it("keeps day 31 in long months", () => {
-    expect(occurrencesFor([rent], "2026-12-01", "2026-12-31").map((o) => o.date)).toEqual([
-      "2026-12-31",
-    ]);
-  });
-
-  it("clamps day 30 in short months, once", () => {
-    const thing = rule({ recurrence: "monthly", dayOfMonth: 30 });
-    expect(occurrencesFor([thing], "2026-02-01", "2026-02-28").map((o) => o.date)).toEqual([
-      "2026-02-28",
-    ]);
-    // April has 30 days: one occurrence on the 30th, no clamped duplicate.
-    expect(occurrencesFor([thing], "2026-04-01", "2026-04-30").map((o) => o.date)).toEqual([
-      "2026-04-30",
-    ]);
+describe("one-off", () => {
+  it("happens only on its date", () => {
+    const dentist = rule({ recurrence: "none", weekdays: null, startsOn: "2026-12-15" });
+    expect(days([dentist], "2026-12-01", "2026-12-31")).toEqual(["2026-12-15"]);
   });
 });
 
-describe("one-off rules", () => {
-  it("appears only on its date", () => {
-    const dinner = rule({ recurrence: "none", date: "2026-12-20" });
-    expect(occurrencesFor([dinner], "2026-12-01", "2026-12-31").map((o) => o.date)).toEqual([
-      "2026-12-20",
-    ]);
-    expect(occurrencesFor([dinner], "2026-12-21", "2026-12-31")).toEqual([]);
-  });
-});
-
-describe("the range and ordering", () => {
-  it("includes both end days", () => {
-    const everyDay = rule({ recurrence: "weekly", weekdays: [1, 2, 3, 4, 5, 6, 7] });
-    const dates = occurrencesFor([everyDay], "2026-12-07", "2026-12-08").map((o) => o.date);
-    expect(dates).toEqual(["2026-12-07", "2026-12-08"]);
-  });
-
-  it("orders by start time, then event id", () => {
-    const work = rule({ id: 1, title: "Work", startTime: "09:00:00", endTime: "17:00:00" });
-    const standup = rule({
-      id: 3,
-      title: "Standup",
-      startTime: "09:00:00",
-      endTime: "09:15:00",
-    });
-    const gym = rule({
-      id: 2,
-      title: "Gym",
+describe("ordering", () => {
+  it("puts all-day events first, then by start time, then by id", () => {
+    const late = rule({
+      id: 1,
+      recurrence: "none",
+      weekdays: null,
+      startsOn: "2026-12-12",
       startTime: "18:00:00",
       endTime: "19:00:00",
     });
-    const titles = occurrencesFor([gym, work, standup], "2026-12-07", "2026-12-07").map(
-      (o) => o.title,
-    );
-    expect(titles).toEqual(["Work", "Standup", "Gym"]);
+    const early = rule({
+      id: 2,
+      recurrence: "none",
+      weekdays: null,
+      startsOn: "2026-12-12",
+      startTime: "08:00:00",
+      endTime: "09:00:00",
+    });
+    const holiday = rule({
+      id: 3,
+      recurrence: "none",
+      weekdays: null,
+      startsOn: "2026-12-12",
+      allDay: true,
+      startTime: null,
+      endTime: null,
+    });
+    const order = occurrencesFor([late, early, holiday], "2026-12-12", "2026-12-12");
+    expect(order.map((occurrence) => occurrence.event.id)).toEqual([3, 2, 1]);
   });
 });

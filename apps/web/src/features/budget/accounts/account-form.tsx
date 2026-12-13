@@ -1,12 +1,13 @@
 import { type FormEvent, useState } from "react";
 import { AmountKeypad } from "../../../components/amount-keypad";
 import { Button } from "../../../components/button";
+import { FieldRow } from "../../../components/field-row";
+import { PersonPicker } from "../../../components/person-picker";
 import { TextInput } from "../../../components/text-input";
 import { todayIso } from "../../../lib/dates";
 import { errorMessage } from "../../../lib/error-message";
 import { formatCents } from "../../../lib/money";
 import { isDebtType, isOnBudgetType } from "../shared/account-types";
-import { FieldRow } from "../shared/field-row";
 import {
   type Account,
   type AccountType,
@@ -14,7 +15,6 @@ import {
   useUpdateAccount,
 } from "../shared/use-accounts";
 import { AccountTypePicker } from "./account-type-picker";
-import { OwnerPicker } from "./owner-picker";
 
 const sectionLabel = "mb-2 text-xs font-medium tracking-wide text-stone-500 uppercase";
 
@@ -81,7 +81,7 @@ export function AccountForm({ account, onDone }: AccountFormProps) {
 
       <section>
         <h3 className={sectionLabel}>Whose is it?</h3>
-        <OwnerPicker value={ownerId} onChange={setOwnerId} />
+        <PersonPicker value={ownerId} onChange={setOwnerId} everyoneLabel="Joint" />
       </section>
 
       {!account && (
