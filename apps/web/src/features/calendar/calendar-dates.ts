@@ -25,9 +25,14 @@ export function weekDays(start: string) {
   return Array.from({ length: 7 }, (_, index) => addDays(start, index));
 }
 
-/** Whether "YYYY-MM-DD" is a real day (2026-02-31 isn't, though Date.parse rolls it over). */
+/**
+ * Whether "YYYY-MM-DD" is a real day. 2026-02-31 isn't: Chrome rolls it over to March 3,
+ * Safari can't parse it at all; neither survives the round trip.
+ */
 export function isRealDay(day: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) && addDays(day, 0) === day;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const time = utc(day);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === day;
 }
 
 /**

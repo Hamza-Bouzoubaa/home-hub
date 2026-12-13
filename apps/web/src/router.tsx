@@ -10,7 +10,7 @@ import { WeekPage } from "./features/calendar/week-page";
 import { HomePage } from "./features/home/home-page";
 import { SettingsPage } from "./features/settings/settings-page";
 import { AppShell } from "./features/shell/app-shell";
-import { currentMonth } from "./lib/dates";
+import { currentMonth, todayIso } from "./lib/dates";
 
 // Every page is registered here. Children render inside their parent's <Outlet />.
 const rootRoute = createRootRoute({ component: AppShell });
@@ -65,11 +65,12 @@ const calendarRoute = createRoute({
   component: CalendarLayout,
 });
 
+// The calendar opens on this week.
 const calendarIndexRoute = createRoute({
   getParentRoute: () => calendarRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/calendar/$month", params: { month: currentMonth() } });
+    throw redirect({ to: "/calendar/week/$date", params: { date: todayIso() } });
   },
 });
 
@@ -88,10 +89,10 @@ const calendarMonthRoute = createRoute({
 const calendarWeekRoute = createRoute({
   getParentRoute: () => calendarRoute,
   path: "week/$date",
-  // Anything that isn't a real day (2026-02-31 included) goes to this month's view instead.
+  // Anything that isn't a real day (2026-02-31 included) goes to this week instead.
   beforeLoad: ({ params }) => {
     if (!isRealDay(params.date)) {
-      throw redirect({ to: "/calendar/$month", params: { month: currentMonth() } });
+      throw redirect({ to: "/calendar/week/$date", params: { date: todayIso() } });
     }
   },
   component: WeekPage,
