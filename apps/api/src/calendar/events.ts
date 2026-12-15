@@ -1,11 +1,11 @@
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db/client";
 import { checkIns, events } from "../db/schema/calendar";
 import { idParam, isoDate, validate } from "../lib/validate";
-import { addDays, happensOn, occurrencesFor } from "./expand";
-import { summarizeHistory } from "./history";
+import { happensOn } from "./expand";
+import { eventHistory } from "./history-query";
 
 /** Wall-clock "HH:MM", as the forms send it; Postgres echoes times back as "HH:MM:SS". */
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Time must look like 18:30");
@@ -90,6 +90,7 @@ const occurrenceParam = idParam.extend({ date: isoDate });
 
 /** "today" comes from the browser: the household's day, whatever the server's time zone. */
 const todayQuery = z.object({ today: isoDate });
+const historyQuery = todayQuery.extend({ before: isoDate.optional() });
 
 async function findEvent(id: number) {
   const [event] = await db.select().from(events).where(eq(events.id, id));
@@ -125,6 +126,7 @@ export const eventRoutes = new Hono()
   .put(
     "/:id/check-ins/:date",
     validate("param", occurrenceParam),
+    validate("query", todayQuery),
     validate("json", checkInInput),
     async (c) => {
       const { id, date } = c.req.valid("param");
@@ -134,6 +136,9 @@ export const eventRoutes = new Hono()
         return c.json({ error: "The event doesn't happen that day" }, 422);
 
       const values = c.req.valid("json");
+      if (values.status === "done" && date > c.req.valid("query").today) {
+        return c.json({ error: "Future events can be skipped but not marked done" }, 422);
+      }
       const where = and(eq(checkIns.eventId, id), eq(checkIns.date, date));
       if (values.status === null && values.feeling === null && values.note === null) {
         await db.delete(checkIns).where(where);
@@ -150,24 +155,10 @@ export const eventRoutes = new Hono()
       return c.json(row);
     },
   )
-  .get("/:id/history", validate("param", idParam), validate("query", todayQuery), async (c) => {
+  .get("/:id/history", validate("param", idParam), validate("query", historyQuery), async (c) => {
     const event = await findEvent(c.req.valid("param").id);
     if (!event) return c.json({ error: "Event not found" }, 404);
 
-    const { today } = c.req.valid("query");
-    // A year back is plenty for a streak and the recent list.
-    const from = addDays(today, -365);
-    const rows = await db
-      .select()
-      .from(checkIns)
-      .where(
-        and(eq(checkIns.eventId, event.id), gte(checkIns.date, from), lte(checkIns.date, today)),
-      );
-    const byDay = new Map(
-      rows.map(({ date, status, feeling, note }) => [date, { status, feeling, note }]),
-    );
-    // Check-ins from before the series was edited (other days, earlier start) stay in its history.
-    const scheduled = occurrencesFor([event], from, today).map((occurrence) => occurrence.date);
-    const days = [...new Set([...scheduled, ...byDay.keys()])].sort();
-    return c.json({ event, ...summarizeHistory(days, byDay, today, addDays(today, -30)) });
+    const { today, before } = c.req.valid("query");
+    return c.json({ event, ...(await eventHistory(event, today, before)) });
   });
