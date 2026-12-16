@@ -17,6 +17,16 @@ export const colors: Color[] = [
   "amber",
 ];
 
+/** The colour of things that belong to the whole household, like shared calendar events. */
+export const householdColor = "sky" satisfies Color;
+
+/** A colour a person can wear: the household's colour is kept for shared things. */
+export type PersonColor = Exclude<Color, typeof householdColor>;
+
+export const personColors = colors.filter(
+  (color): color is PersonColor => color !== householdColor,
+);
+
 const shades = [50, 100, 200, 500, 600, 700] as const;
 
 /**

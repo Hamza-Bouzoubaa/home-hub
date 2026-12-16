@@ -1,6 +1,6 @@
+import { FieldRow } from "../../../components/field-row";
 import { AccountPicker } from "../shared/account-picker";
 import { CategoryPicker } from "../shared/category-picker";
-import { FieldRow } from "../shared/field-row";
 import type { Account } from "../shared/use-accounts";
 import { PayeeField } from "./payee-field";
 import type { Draft } from "./transaction-draft";

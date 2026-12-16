@@ -3,9 +3,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db/client";
 import { categories, categoryGroups } from "../db/schema/budget";
-import { idParam, validate } from "../lib/validate";
+import { idParam, isoDate, validate } from "../lib/validate";
 
-const isoDate = z.iso.date("Date must look like 2026-12-31");
 const targetAmount = z.number().int().positive().max(99_999_999_99);
 
 const target = z.discriminatedUnion("type", [

@@ -6,6 +6,8 @@ import { categoryGroupRoutes } from "./budget/category-groups";
 import { monthRoutes } from "./budget/months";
 import { payeeRoutes } from "./budget/payees";
 import { transactionRoutes } from "./budget/transactions";
+import { eventRoutes } from "./calendar/events";
+import { occurrenceRoutes } from "./calendar/occurrences";
 import { householdRoutes } from "./core/household";
 import { memberRoutes } from "./core/members";
 import { noteRoutes } from "./core/notes";
@@ -25,7 +27,9 @@ export const app = new Hono()
   .route("/budget/assignments", assignmentRoutes)
   .route("/budget/accounts", accountRoutes)
   .route("/budget/transactions", transactionRoutes)
-  .route("/budget/payees", payeeRoutes);
+  .route("/budget/payees", payeeRoutes)
+  .route("/calendar/events", eventRoutes)
+  .route("/calendar/occurrences", occurrenceRoutes);
 
 export type AppType = typeof app;
 export type Color = (typeof color.enumValues)[number];

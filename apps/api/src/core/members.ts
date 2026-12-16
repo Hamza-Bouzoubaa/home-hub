@@ -7,7 +7,8 @@ import { idParam, validate } from "../lib/validate";
 
 const memberFields = z.object({
   name: z.string().trim().min(1).max(40),
-  color: z.enum(color.enumValues),
+  // Sky is the household's own colour (shared calendar events), so no one person wears it.
+  color: z.enum(color.enumValues).exclude(["sky"], { error: "Sky is kept for the household" }),
 });
 
 export const memberRoutes = new Hono()

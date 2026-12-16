@@ -15,5 +15,8 @@ export function validate<Target extends keyof ValidationTargets, Schema extends 
   });
 }
 
+/** A calendar day, "YYYY-MM-DD". */
+export const isoDate = z.iso.date("Date must look like 2026-12-31");
+
 /** Route param `:id` as a positive integer. */
 export const idParam = z.object({ id: z.coerce.number().int().positive() });

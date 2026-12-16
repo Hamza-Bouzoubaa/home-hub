@@ -1,12 +1,12 @@
 import { type FormEvent, useState } from "react";
 import { Button } from "../../components/button";
 import { TextInput } from "../../components/text-input";
-import type { Color } from "../../lib/accent";
+import type { Color, PersonColor } from "../../lib/accent";
 import { errorMessage } from "../../lib/error-message";
 import { useAddMember } from "../household/use-members";
 
 // Blue and pink first, as in the design; they stand apart from the teal Home and emerald Budget.
-const newPersonColors: Color[] = ["blue", "pink", "amber", "violet", "sky", "orange"];
+const newPersonColors: PersonColor[] = ["blue", "pink", "amber", "violet", "orange", "indigo"];
 
 export function AddPersonForm({ takenColors }: { takenColors: Color[] }) {
   const [name, setName] = useState("");

@@ -2,6 +2,8 @@ type SegmentedControlProps<Value extends string> = {
   options: { value: Value; label: string }[];
   value: Value;
   onChange: (value: Value) => void;
+  /** Inside a shrinking flex parent (a FieldRow), the control needs an explicit width. */
+  className?: string;
 };
 
 /** Pick one of a few options, e.g. Expense / Income / Transfer. */
@@ -9,9 +11,10 @@ export function SegmentedControl<Value extends string>({
   options,
   value,
   onChange,
+  className = "",
 }: SegmentedControlProps<Value>) {
   return (
-    <div className="flex rounded-xl bg-stone-100 p-1 dark:bg-stone-800">
+    <div className={`flex rounded-xl bg-stone-100 p-1 dark:bg-stone-800 ${className}`}>
       {options.map((option) => (
         <button
           key={option.value}

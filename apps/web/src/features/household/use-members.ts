@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type InferResponseType, parseResponse } from "hono/client";
-import type { Color } from "../../lib/accent";
+import type { PersonColor } from "../../lib/accent";
 import { api } from "../../lib/api";
 
 export type Member = InferResponseType<typeof api.members.$get, 200>[number];
@@ -16,7 +16,7 @@ export function useMembers() {
 export function useAddMember() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (json: { name: string; color: Color }) =>
+    mutationFn: (json: { name: string; color: PersonColor }) =>
       parseResponse(api.members.$post({ json })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["members"] }),
   });
@@ -25,7 +25,7 @@ export function useAddMember() {
 export function useUpdateMember() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...json }: { id: number; name?: string; color?: Color }) =>
+    mutationFn: ({ id, ...json }: { id: number; name?: string; color?: PersonColor }) =>
       parseResponse(api.members[":id"].$patch({ param: { id: String(id) }, json })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["members"] }),
   });

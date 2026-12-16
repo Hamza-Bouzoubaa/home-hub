@@ -15,6 +15,13 @@
       "when": 1796961201635,
       "tag": "0001_household_notes_emoji",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797134235482,
+      "tag": "0002_calendar",
+      "breakpoints": true
     }
   ]
 }
