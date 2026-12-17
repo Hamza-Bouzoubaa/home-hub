@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "../../../components/button";
+import { DatePicker } from "../../../components/pickers/date-picker";
 import { SegmentedControl } from "../../../components/segmented-control";
 import { Sheet } from "../../../components/sheet";
 import { Switch } from "../../../components/switch";
@@ -41,9 +42,11 @@ export function CategorySheet(props: CategorySheetProps) {
   const add = useAddCategory();
   const update = useUpdateCategory();
   const saving = category ? update : add;
+  const missingDate = (targetType === "yearly" || targetType === "by_date") && !date;
 
   function save(event: FormEvent) {
     event.preventDefault();
+    if (missingDate) return;
     const fields = { name, emoji: emoji.trim() || null };
     if ("groupId" in props) {
       add.mutate({ groupId: props.groupId, ...fields }, { onSuccess: props.onClose });
@@ -92,8 +95,8 @@ export function CategorySheet(props: CategorySheetProps) {
             <legend className="mb-2 text-sm font-medium">Target</legend>
             <SegmentedControl options={targetChoices} value={targetType} onChange={setTargetType} />
             {targetType !== "none" && (
-              <div className="flex gap-2">
-                <div className="flex flex-1 flex-col gap-1">
+              <div className="grid gap-2 min-[400px]:grid-flow-col min-[400px]:auto-cols-fr">
+                <div className="flex min-w-0 flex-col gap-1">
                   <label htmlFor={`${fieldId}-amount`} className="text-xs text-stone-500">
                     {amountLabels[targetType]}
                   </label>
@@ -107,16 +110,15 @@ export function CategorySheet(props: CategorySheetProps) {
                   />
                 </div>
                 {targetType !== "monthly" && (
-                  <div className="flex flex-1 flex-col gap-1">
+                  <div className="flex min-w-0 flex-col gap-1">
                     <label htmlFor={`${fieldId}-date`} className="text-xs text-stone-500">
                       {targetType === "yearly" ? "Next due" : "By"}
                     </label>
-                    <TextInput
+                    <DatePicker
                       id={`${fieldId}-date`}
-                      type="date"
-                      required
+                      label={targetType === "yearly" ? "Next due" : "Goal date"}
                       value={date}
-                      onChange={(event) => setDate(event.target.value)}
+                      onChange={setDate}
                     />
                   </div>
                 )}
@@ -130,7 +132,7 @@ export function CategorySheet(props: CategorySheetProps) {
             {problem || errorMessage(saving.error)}
           </p>
         )}
-        <Button type="submit" disabled={saving.isPending}>
+        <Button type="submit" disabled={saving.isPending || missingDate}>
           {category ? "Save" : "Add category"}
         </Button>
       </form>

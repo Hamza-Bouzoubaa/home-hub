@@ -1,10 +1,11 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { IconTile } from "../../components/icon-tile";
 import { accentVars, type Color } from "../../lib/accent";
 
 type NavLinkProps = {
   to: LinkProps["to"];
-  emoji: string;
+  emoji: ReactNode;
   label: string;
   color: Color;
   /** Only highlight on this exact path, not its children (needed for "/"). */

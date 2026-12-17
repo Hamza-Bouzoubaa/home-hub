@@ -1,7 +1,6 @@
-import { Button } from "../../components/button";
 import { FieldRow } from "../../components/field-row";
+import { DatePicker } from "../../components/pickers/date-picker";
 import { type Draft, untilValid } from "./event-draft";
-import { FieldInput } from "./field-input";
 
 type DateFieldsProps = { draft: Draft; onChange: (patch: Partial<Draft>) => void };
 
@@ -11,39 +10,22 @@ export function DateFields({ draft, onChange }: DateFieldsProps) {
   return (
     <>
       <FieldRow label={repeats ? "Starts on" : "Date"}>
-        <FieldInput
-          type="date"
-          required
-          aria-label={repeats ? "Starts on" : "Date"}
+        <DatePicker
+          label={repeats ? "Starts on" : "Date"}
           value={draft.startsOn}
-          onChange={(event) => onChange({ startsOn: event.target.value })}
+          onChange={(startsOn) => onChange({ startsOn })}
         />
       </FieldRow>
       {repeats && (
         <FieldRow label="Until">
-          {draft.until ? (
-            <>
-              <FieldInput
-                type="date"
-                aria-label="Until"
-                value={draft.until}
-                min={draft.startsOn}
-                onChange={(event) => onChange({ until: event.target.value })}
-              />
-              <Button variant="ghost" onClick={() => onChange({ until: "" })}>
-                No end
-              </Button>
-            </>
-          ) : (
-            // An empty date input shows a date-like placeholder, so "no end" is spelled out.
-            <Button
-              variant="ghost"
-              onClick={() => onChange({ until: draft.startsOn })}
-              className="ml-auto"
-            >
-              Never <span className="text-stone-400">· set an end</span>
-            </Button>
-          )}
+          <DatePicker
+            label="Until"
+            placeholder="No end"
+            clearable
+            value={draft.until}
+            min={draft.startsOn}
+            onChange={(until) => onChange({ until })}
+          />
         </FieldRow>
       )}
       {!untilValid(draft) && (

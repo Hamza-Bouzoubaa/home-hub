@@ -4,6 +4,7 @@ type SheetProps = {
   open: boolean;
   onClose: () => void;
   title: string;
+  compact?: boolean;
   children: ReactNode;
 };
 
@@ -12,7 +13,7 @@ type SheetProps = {
  * trapping and Escape come from the browser. Content mounts only while open, so forms start fresh.
  * Mark a field `data-autofocus` to focus it on open (React's autoFocus fires while still hidden).
  */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, children, compact }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -28,10 +29,14 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
     // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard equivalent is Escape, built into <dialog>.
     <dialog
       ref={ref}
-      onClose={onClose}
+      aria-label={title}
+      // React propagates a nested picker's close event to its parent form.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       // A click on the dialog element itself (not its content) is a click on the backdrop.
       onClick={(event) => event.target === event.currentTarget && onClose()}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-full rounded-t-3xl bg-white text-stone-900 backdrop:bg-stone-950/40 md:m-auto md:max-w-lg md:rounded-3xl dark:bg-stone-900 dark:text-stone-100 dark:ring-1 dark:ring-white/10"
+      className={`m-0 mt-auto max-h-[92dvh] w-full max-w-full rounded-t-3xl bg-white text-stone-900 backdrop:bg-stone-950/40 md:m-auto md:rounded-3xl dark:bg-stone-900 dark:text-stone-100 dark:ring-1 dark:ring-white/10 ${compact ? "md:max-w-sm" : "md:max-w-lg"}`}
     >
       {open && (
         <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">

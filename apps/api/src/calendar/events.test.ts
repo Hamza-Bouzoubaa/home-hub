@@ -90,7 +90,7 @@ describe("events", () => {
 
 describe("check-ins", () => {
   const checkIn = (id: number, date: string, json: Parameters<typeof put>[0]["json"]) =>
-    put({ param: { id: String(id), date }, json });
+    put({ param: { id: String(id), date }, query: { today: "2026-12-14" }, json });
   const put = calendar.events[":id"]["check-ins"][":date"].$put;
 
   it("saves done, feeling and note on one occurrence, and clears when emptied", async () => {
@@ -144,7 +144,14 @@ describe("check-ins", () => {
       }),
     );
     expect(history).toMatchObject({ streak: 3, last30: { done: 3, total: 4 } });
-    expect(history.recent[0]).toEqual({ date: "2026-12-11", checkIn: null });
+    expect(history.recent.slice(0, 2)).toEqual([
+      { date: "2026-12-11", scheduled: true, checkIn: null },
+      {
+        date: "2026-12-09",
+        scheduled: true,
+        checkIn: { status: "skipped", feeling: null, note: "Late at work" },
+      },
+    ]);
   });
 
   it("stay in the history when the series moves to other days", async () => {
@@ -161,11 +168,38 @@ describe("check-ins", () => {
         query: { today: "2026-12-08" },
       }),
     );
+    expect(history.recent[1]?.scheduled).toBe(false);
     expect(history.recent.map((entry) => [entry.date, entry.checkIn?.status ?? null])).toEqual([
       ["2026-12-08", null],
       ["2026-12-07", "done"],
       ["2026-12-03", null],
       ["2026-12-01", null],
+    ]);
+  });
+
+  it("continues a streak across pages and keeps the summary anchored to today", async () => {
+    const { id } = await parseResponse(
+      calendar.events.$post({ json: { ...gym, recurrence: "monthly", startsOn: "2023-12-31" } }),
+    );
+    for (let month = 0; month < 36; month++) {
+      const date = new Date(Date.UTC(2024, month, 0)).toISOString().slice(0, 10);
+      await checkIn(id, date, { status: "done", feeling: null, note: null });
+    }
+    const get = calendar.events[":id"].history.$get;
+    const param = { id: String(id) };
+    const today = "2026-11-30";
+    const first = await parseResponse(get({ param, query: { today } }));
+    const summary = { streak: 36, last30: { done: 1, total: 1 }, checkInCount: 36 };
+    expect(first).toMatchObject({ ...summary, nextBefore: "2024-06-30" });
+    const older = await parseResponse(get({ param, query: { today, before: "2024-06-30" } }));
+    expect(older).toMatchObject({ ...summary, nextBefore: null });
+    expect(older.recent.map(({ date }) => date)).toEqual([
+      "2024-05-31",
+      "2024-04-30",
+      "2024-03-31",
+      "2024-02-29",
+      "2024-01-31",
+      "2023-12-31",
     ]);
   });
 });

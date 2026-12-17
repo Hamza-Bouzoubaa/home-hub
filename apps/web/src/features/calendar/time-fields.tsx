@@ -1,11 +1,9 @@
 import { FieldRow } from "../../components/field-row";
+import { TimePicker } from "../../components/pickers/time-picker";
 import { Switch } from "../../components/switch";
 import { type Draft, timesValid } from "./event-draft";
 
 type TimeFieldsProps = { draft: Draft; onChange: (patch: Partial<Draft>) => void };
-
-const pill =
-  "h-9 w-24 min-w-0 rounded-lg bg-stone-100 px-2 text-center text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-(--accent-500) sm:text-sm md:w-28 dark:bg-stone-800";
 
 /** "All day", or a start and end time on the same day. Rows of the form's stacked list. */
 export function TimeFields({ draft, onChange }: TimeFieldsProps) {
@@ -23,25 +21,19 @@ export function TimeFields({ draft, onChange }: TimeFieldsProps) {
       </FieldRow>
       {!draft.allDay && (
         <FieldRow label="Time">
-          <span className="ml-auto flex h-12 items-center gap-1.5">
-            <input
-              type="time"
-              required
-              aria-label="Starts at"
+          <div className="flex min-h-12 w-full flex-wrap items-center gap-1.5">
+            <TimePicker
+              label="Starts at"
               value={draft.startTime}
-              onChange={(event) => onChange({ startTime: event.target.value })}
-              className={pill}
+              onChange={(startTime) => onChange({ startTime })}
             />
             <span className="text-sm text-stone-500">to</span>
-            <input
-              type="time"
-              required
-              aria-label="Ends at"
+            <TimePicker
+              label="Ends at"
               value={draft.endTime}
-              onChange={(event) => onChange({ endTime: event.target.value })}
-              className={pill}
+              onChange={(endTime) => onChange({ endTime })}
             />
-          </span>
+          </div>
         </FieldRow>
       )}
       {!timesValid(draft) && (

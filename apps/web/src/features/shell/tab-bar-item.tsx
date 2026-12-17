@@ -1,15 +1,16 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { accentVars, type Color } from "../../lib/accent";
 
 type TabBarItemProps = {
   to: LinkProps["to"];
-  emoji: string;
+  emoji: ReactNode;
   label: string;
   color: Color;
   exact?: boolean;
 };
 
-/** Phone tab: emoji over a label; the active one sits on a tinted pill. */
+/** Phone tab: icon over a label; the active one sits on a tinted pill. */
 export function TabBarItem({ to, emoji, label, color, exact = false }: TabBarItemProps) {
   return (
     <Link

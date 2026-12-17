@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import type { Color } from "../lib/accent";
 
 const sizes = { sm: "size-8 text-base rounded-lg", md: "size-10 text-xl rounded-xl" };
 
-type IconTileProps = { emoji: string; color: Color; size?: keyof typeof sizes };
+type IconTileProps = { emoji: ReactNode; color: Color; size?: keyof typeof sizes };
 
-/** An emoji on a soft tint of a colour: tool icons, category icons. */
+/** A tool or category icon on a soft tint of its colour. */
 export function IconTile({ emoji, color, size = "md" }: IconTileProps) {
   return (
     <span

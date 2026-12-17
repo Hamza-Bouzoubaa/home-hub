@@ -10,6 +10,7 @@ import { WeekPage } from "./features/calendar/week-page";
 import { HomePage } from "./features/home/home-page";
 import { SettingsPage } from "./features/settings/settings-page";
 import { AppShell } from "./features/shell/app-shell";
+import { TasksPage } from "./features/tasks/tasks-page";
 import { currentMonth, todayIso } from "./lib/dates";
 
 // Every page is registered here. Children render inside their parent's <Outlet />.
@@ -98,6 +99,12 @@ const calendarWeekRoute = createRoute({
   component: WeekPage,
 });
 
+const tasksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/tasks",
+  component: TasksPage,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/settings",
@@ -108,6 +115,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   budgetRoute.addChildren([budgetIndexRoute, planRoute, accountsRoute, registerRoute]),
   calendarRoute.addChildren([calendarIndexRoute, calendarMonthRoute, calendarWeekRoute]),
+  tasksRoute,
   settingsRoute,
 ]);
 
