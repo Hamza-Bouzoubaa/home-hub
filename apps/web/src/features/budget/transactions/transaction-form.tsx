@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { AmountKeypad } from "../../../components/amount-keypad";
 import { Button } from "../../../components/button";
 import { FieldRow } from "../../../components/field-row";
+import { DatePicker } from "../../../components/pickers/date-picker";
 import { SegmentedControl } from "../../../components/segmented-control";
 import { TextInput } from "../../../components/text-input";
 import { errorMessage } from "../../../lib/error-message";
@@ -104,12 +105,10 @@ export function TransactionForm({ transaction, accountId, onDone }: TransactionF
           <PaymentFields draft={draft} account={account} onChange={update} />
         )}
         <FieldRow label="Date">
-          <TextInput
-            type="date"
-            required
+          <DatePicker
+            label="Transaction date"
             value={draft.date}
-            onChange={(event) => update({ date: event.target.value })}
-            className="my-0.5 w-full"
+            onChange={(date) => update({ date })}
           />
         </FieldRow>
         <FieldRow label="Memo">

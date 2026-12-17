@@ -14,6 +14,8 @@ export function MonthSwitcher({ month, onChange }: MonthSwitcherProps) {
     <PeriodSwitcher
       label={monthName(month)}
       unit="month"
+      value={month}
+      onPick={onChange}
       onPrevious={() => onChange(shiftMonth(month, -1))}
       onNext={() => onChange(shiftMonth(month, 1))}
       onToday={month === today ? undefined : () => onChange(today)}

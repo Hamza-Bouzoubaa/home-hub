@@ -33,6 +33,8 @@ export function WeekPage() {
       <PeriodSwitcher
         label={label}
         unit="week"
+        value={date}
+        onPick={goTo}
         onPrevious={() => goTo(addDays(start, -7))}
         onNext={() => goTo(addDays(start, 7))}
         onToday={isThisWeek ? undefined : () => goTo(today)}
