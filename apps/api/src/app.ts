@@ -13,6 +13,7 @@ import { memberRoutes } from "./core/members";
 import { noteRoutes } from "./core/notes";
 import type { color } from "./db/schema/core";
 import { health } from "./system/health";
+import { taskRoutes } from "./tasks/tasks";
 
 // Keep mounting routes in one chain: the chained type is what gives the web app its typed client.
 export const app = new Hono()
@@ -29,7 +30,8 @@ export const app = new Hono()
   .route("/budget/transactions", transactionRoutes)
   .route("/budget/payees", payeeRoutes)
   .route("/calendar/events", eventRoutes)
-  .route("/calendar/occurrences", occurrenceRoutes);
+  .route("/calendar/occurrences", occurrenceRoutes)
+  .route("/tasks", taskRoutes);
 
 export type AppType = typeof app;
 export type Color = (typeof color.enumValues)[number];
