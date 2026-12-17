@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type InferRequestType, parseResponse } from "hono/client";
 import { api } from "../../lib/api";
+import { todayIso } from "../../lib/dates";
 
 export type EventInput = InferRequestType<typeof api.calendar.events.$post>["json"];
 export type CheckInInput = InferRequestType<
@@ -45,7 +46,11 @@ export function useSaveCheckIn() {
   return useCalendarMutation(
     ({ eventId, date, json }: { eventId: number; date: string; json: CheckInInput }) =>
       parseResponse(
-        byId["check-ins"][":date"].$put({ param: { id: String(eventId), date }, json }),
+        byId["check-ins"][":date"].$put({
+          param: { id: String(eventId), date },
+          query: { today: todayIso() },
+          json,
+        }),
       ),
     { id: "check-in" },
   );

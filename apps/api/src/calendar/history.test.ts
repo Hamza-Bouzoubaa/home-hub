@@ -6,8 +6,13 @@ const skipped: CheckIn = { status: "skipped", feeling: null, note: null };
 const noteOnly: CheckIn = { status: null, feeling: null, note: "Rainy" };
 
 const today = "2026-12-12";
-const summarize = (days: string[], checkIns: [string, CheckIn][]) =>
-  summarizeHistory(days, new Map(checkIns), today, "2026-11-12");
+function summarize(days: string[], checkIns: [string, CheckIn][]) {
+  const byDay = new Map(checkIns);
+  return summarizeHistory(
+    days.toReversed().map((date) => ({ date, checkIn: byDay.get(date) ?? null })),
+    today,
+  );
+}
 
 describe("streak", () => {
   it("counts done occurrences back from the latest; a skip pauses it", () => {
@@ -48,15 +53,5 @@ describe("last 30 days", () => {
       ["2026-12-08", skipped],
     ]);
     expect(summary.last30).toEqual({ done: 1, total: 3 });
-  });
-});
-
-describe("recent", () => {
-  it("lists occurrences newest first with their check-ins", () => {
-    const summary = summarize(["2026-12-09", "2026-12-11"], [["2026-12-11", done]]);
-    expect(summary.recent).toEqual([
-      { date: "2026-12-11", checkIn: done },
-      { date: "2026-12-09", checkIn: null },
-    ]);
   });
 });
